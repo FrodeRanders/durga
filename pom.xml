@@ -21,13 +21,15 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>25</maven.compiler.release>
         <log4j.version>2.26.0</log4j.version>
-        <slf4j.version>2.0.18</slf4j.version>
-        <kafka.version>4.3.0</kafka.version>
+        <slf4j.version>2.0.20</slf4j.version>
+        <kafka.version>4.3.2</kafka.version>
         <guid-gen.version>5.2.0</guid-gen.version>
         <quarkus.platform.version>3.37.0</quarkus.platform.version>
-        <jackson.version>3.2.0</jackson.version>
+        <jackson.version>3.3.0</jackson.version>
+        <jackson-databind.version>2.23.0</jackson-databind.version>
+        <jackson-dataformat.version>2.23.0</jackson-dataformat.version>
         <ST4.version>4.3.4</ST4.version>
-        <micrometer.version>1.17.0</micrometer.version>
+        <micrometer.version>1.17.2</micrometer.version>
         <camunda.version>7.24.0</camunda.version>
         <junit.version>4.13.2</junit.version>
         <testcontainers.version>2.0.5</testcontainers.version>
@@ -90,7 +92,7 @@
             <dependency>
                 <groupId>com.fasterxml.jackson.core</groupId>
                 <artifactId>jackson-databind</artifactId>
-                <version>2.22.0</version>
+                <version>${jackson-databind.version}</version>
             </dependency>
             <dependency>
                 <groupId>tools.jackson.core</groupId>
@@ -105,7 +107,7 @@
             <dependency>
                 <groupId>com.fasterxml.jackson.dataformat</groupId>
                 <artifactId>jackson-dataformat-yaml</artifactId>
-                <version>2.22.0</version>
+                <version>${jackson-dataformat.version}</version>
             </dependency>
             <dependency>
                 <groupId>org.antlr</groupId>

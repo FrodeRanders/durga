@@ -4,7 +4,7 @@
 The scaffolder is target-parameterised: from a single BPMN model it can render a
 generated project in more than one implementation language. The mature target is
 Java (Quarkus / SmallRye Reactive Messaging); a Rust target is in progress, and
-the experimental CharlotteOS target emits portable Rust procedure contracts plus
+the experimental Knytos target emits portable Rust procedure contracts plus
 cluster deployment descriptors. The Java and ordinary Rust targets emit workers
 that speak the same Kafka wire protocol, so a single process
 can, in principle, be realised as a mix of Java and Rust workers, and the same
@@ -18,9 +18,9 @@ Template groups are separated by target under \filepath{durga-tools/src/main/res
 \item \filepath{templates-java/} --- the Java target (\filepath{scaffold.stg} and
   companions). This is the default and the only fully implemented target.
 \item \filepath{templates-rust/} --- the Rust target (in progress).
-\item The CharlotteOS target uses a deterministic descriptor writer rather than
+\item The Knytos target uses a deterministic descriptor writer rather than
   source templates. It emits a small \texttt{no\_std} Rust contract crate and the
-  three reviewable YAML resources under \filepath{charlotte/}.
+  three reviewable YAML resources under \filepath{knytos/}.
 \end{itemize}
 
 The attribute model passed from the generator (process id, task id, plugin
@@ -94,21 +94,21 @@ binary and no separate candidate wire record: both targets emit ordinary
 \texttt{ProcessEvent} records, and because their chaining topics are identical, a shadow
 of either target validates a production of either target.
 
-\subsection{CharlotteOS process bundles}
-\label{sec:CharlotteTarget}
+\subsection{Knytos process bundles}
+\label{sec:KnytosTarget}
 
-The experimental \texttt{-{}-target charlotte} path treats generated output as a
+The experimental \texttt{-{}-target knytos} path treats generated output as a
 process bundle rather than a container image. It preserves the original BPMN
 model and its SHA-256 digest, emits one portable procedure module per activity
 or exclusive gateway, and records the semantic graph in
-\filepath{charlotte/bundle.yaml}. The companion
-\filepath{charlotte/deployment.yaml} declares CLS2 artifact identity, singleton
+\filepath{knytos/bundle.yaml}. The companion
+\filepath{knytos/deployment.yaml} declares CLS2 artifact identity, singleton
 \texttt{PlacementPolicy} fields, generation fencing, and the placeholders that a
 trusted build/admission pipeline must replace with artifact and provenance
-digests. \filepath{charlotte/capabilities.yaml} is the least-authority review
+digests. \filepath{knytos/capabilities.yaml} is the least-authority review
 plan; it is not a bag of credentials.
 
-A Durga procedure is deliberately not a Kafka worker on CharlotteOS. A generic
+A Durga procedure is deliberately not a Kafka worker on Knytos. A generic
 transactional-step service owns the input delivery and Kafka transaction, calls
 the generated procedure endpoint, validates its returned route/output records,
 produces to the launch-authorised output routes, includes the input offset, and
@@ -117,7 +117,7 @@ forget an abort, or select an undeclared topic. Producer and consumer endpoint
 roles remain available for applications whose operations are independent, but
 a transaction never spans two Kafka service instances.
 
-The low-level Charlotte Kafka profile supports a bounded allow-list of broker
+The low-level Knytos Kafka profile supports a bounded allow-list of broker
 destinations, one fixed consume route, and a bounded, ordered allow-list of
 produce topic/partition routes. Producer sequence numbers and transaction
 partition state are maintained per route. A version-7 profile is serialized as
@@ -128,11 +128,11 @@ endpoint names and rights ceilings, so generated steps use an independently
 named transactional capability rather than a global \texttt{kafka}
 publication. Generated descriptors select maxima of 32 broker
 endpoints and 64 produce routes; operators may lower those admission ceilings,
-while Charlotte rejects declared or actual counts above its hard maxima.
+while Knytos rejects declared or actual counts above its hard maxima.
 Connector-only SCRAM and mTLS material uses one closed authentication choice
 (none, SCRAM-SHA-256, mTLS-P256, or both) and bounded fields in an exact
 112-byte header. Retired v6 profiles and trailing extensions reject.
-CharlotteOS now implements the generic \texttt{kafka\_step} runner and its
+Knytos now implements the generic \texttt{kafka\_step} runner and its
 bounded procedure request/reply ABI. It validates outputs before starting a
 transaction, combines admitted records with the input offset, retries transient
 procedure failures and timeouts, and transactionally sends terminal, malformed,
@@ -170,7 +170,7 @@ tasks, custom-task stubs (with contract modules and \texttt{build.rs} entries),
 exclusive gateways, and validation mode in a start/tasks/gateways/end topology, and
 reports and skips unsupported constructs.
 
-The CharlotteOS target currently implements bundle, deployment, capability, and
+The Knytos target currently implements bundle, deployment, capability, and
 portable procedure-contract generation. It does not yet emit runnable ELFs or
 submit a cluster deployment. This boundary is intentional: signing, provenance,
 capability grants, placement realisation, and transactional-step supervision are

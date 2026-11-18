@@ -58,46 +58,46 @@ KAFKA_BOOTSTRAP_SERVERS=kafka-prod:9092 PROFILE=prod ./run-local.sh
 4. **Test locally**: `START_KAFKA=true ./run-local.sh`
 5. **Observe**: monitoring dashboard or `watch-process-events.sh`
 
-## CharlotteOS process bundles
+## Knytos process bundles
 
-Generate the experimental Charlotte target with:
+Generate the experimental Knytos target with:
 
 ```bash
 java -jar durga-tools/target/durga-tools-0.1.0-beta.1.jar \
-  process.bpmn --target charlotte --out generated-charlotte
+  process.bpmn --target knytos --out generated-knytos
 ```
 
 This produces a portable `no_std` Rust activity-contract crate, the original
 BPMN model, and three descriptors:
 
-- `charlotte/bundle.yaml` is the versioned semantic/process bundle;
-- `charlotte/deployment.yaml` declares CLS2 artifacts, placement, rollout, and
+- `knytos/bundle.yaml` is the versioned semantic/process bundle;
+- `knytos/deployment.yaml` declares CLS2 artifacts, placement, rollout, and
   current single-node manifest adaptation; and
-- `charlotte/capabilities.yaml` separates procedure authority from the generic
+- `knytos/capabilities.yaml` separates procedure authority from the generic
   Kafka transactional-step service's broker authority.
 
 The output is deliberately marked non-deployable while generated handlers or
 required platform contracts are missing. A trusted later stage must compile
 self-contained AArch64 ELFs, attach CLS2 metadata, sign them, compute artifact
 and provenance digests, resolve capability profiles, select nodes, and submit
-generation-fenced assignments to the Charlotte cluster.
+generation-fenced assignments to the Knytos cluster.
 
-Generated bundles use `durga.gautelis.org/charlotte-v1alpha6` and pin runtime
-crates to CharlotteOS `9f3d5203e4604c3113afb07e25b28ef6cd0db48c` (runtime ABI 3).
+Generated bundles use `durga.gautelis.org/knytos-v1alpha6` and pin runtime
+crates to Knytos `9f3d5203e4604c3113afb07e25b28ef6cd0db48c` (runtime ABI 3).
 The generated build script delegates to the OS's `scripts/build-external-elf.sh`,
 verifies the checkout revision, and keeps all build output in the generated
 project. Freestanding x86 builds select `polyval_force_soft` to match the
 platform's erasing authentication-state backend. The generated release profile
-also matches the platform's abort/LTO code generation. `CHARLOTTE_ARCH` selects `aarch64` (default) or `x86_64`. Each signed
+also matches the platform's abort/LTO code generation. `KNYTOS_ARCH` selects `aarch64` (default) or `x86_64`. Each signed
 `CDEPLOY6` descriptor binds the architecture, ABI, feature mask, digest, and
 object key of its ELF variant. The signer takes the final signed ELF **path**,
 not a digest argument; additional architectures use explicit `--variant=` inputs.
 Signing commands accept restricted private-key file paths, never key bytes.
 
 Deployment and release commands require verified mTLS. Set
-`CATTEN_MANAGEMENT_CA_FILE`, `CATTEN_MANAGEMENT_CERT_FILE`, and
-`CATTEN_MANAGEMENT_KEY_FILE` to PEM files; the certificate must be enrolled as
-an administrator for mutations. `CATTEN_MANAGEMENT_SERVER_NAME` optionally
+`KNYTOS_MANAGEMENT_CA_FILE`, `KNYTOS_MANAGEMENT_CERT_FILE`, and
+`KNYTOS_MANAGEMENT_KEY_FILE` to PEM files; the certificate must be enrolled as
+an administrator for mutations. `KNYTOS_MANAGEMENT_SERVER_NAME` optionally
 supplies the certificate's DNS/IP identity. The guest must have the matching
 sealed management TLS resource provisioned. These credentials are separate
 from artifact/release signing keys and Kafka connector credentials.
@@ -109,7 +109,7 @@ offset in the same transaction. The procedure itself receives no Kafka
 capability. Holding several producer/consumer service endpoints is supported
 for independent work, but cannot create one transaction across those endpoints.
 
-Each generated step declares Charlotte Kafka profile format version 7. The
+Each generated step declares Knytos Kafka profile format version 7. The
 deployment controller must serialize the complete broker-destination allow-list,
 consume, produce, group, transaction, TLS, and rights configuration into one
 SHA-256-protected object and deliver it as a kernel-enforced read-only launch
@@ -124,7 +124,7 @@ exposed to its procedure. Kafka
 metadata may select only a provisioned destination
 whose advertised hostname and port match exactly. Generated plans select safety
 ceilings of 32 broker endpoints and 64 produce routes; a site may lower those
-values, and Charlotte rejects profiles whose declared or actual counts exceed
+values, and Knytos rejects profiles whose declared or actual counts exceed
 its hard ceilings.
 
 The Kafka connector and the transactional-step runner are separate deployment
@@ -137,13 +137,13 @@ Connector instance names use the generated artifact-safe component name plus
 `-connector`; the transactional access point adds `-transactional`. Neither is
 the single global `kafka` name, and neither can be changed by application code.
 
-CharlotteOS now implements this generic runner as `kafka_step.elf` with the
-bounded `charlotte-kafka-step` procedure ABI. It validates all returned route
+Knytos now implements this generic runner as `kafka_step.elf` with the
+bounded `knytos-kafka-step` procedure ABI. It validates all returned route
 indices before starting a transaction, combines admitted outputs with the
 input offset, retries procedure timeouts/transient replies, and transactionally
 writes terminal, malformed, or exhausted records to the configured DLQ.
 Generated deployment plans therefore mark the runner contract as available.
-They remain non-deployable until activity handlers exist and the Charlotte
+They remain non-deployable until activity handlers exist and the Knytos
 controller injects the exact connector and procedure capabilities, signs the
 artifacts, and realizes placement.
 
@@ -227,7 +227,7 @@ The generated Docker image uses process-based health checks (`pgrep`).
 For custom health endpoints, add `quarkus-smallrye-health` to the generated `pom.xml`
 and implement `@Liveness`/`@Readiness` annotated resources.
 
-The research `charlotte-kafka-broker` is not yet a complete destination for the
+The research `knytos-kafka-broker` is not yet a complete destination for the
 transactional-step runner. It still needs verified broker TLS and the
 `AddOffsetsToTxn` v0 / `TxnOffsetCommit` v3 wire APIs. Updating generated
 platform contracts does not establish end-to-end transactional interoperability.

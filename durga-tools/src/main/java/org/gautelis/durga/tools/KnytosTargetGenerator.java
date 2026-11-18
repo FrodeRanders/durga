@@ -26,18 +26,18 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Generates the first CharlotteOS-oriented process bundle.
+ * Generates the first Knytos-oriented process bundle.
  *
  * <p>The target deliberately separates portable activity code from cluster admission. The Rust
  * crate is compileable business-logic scaffolding; the YAML files describe the artifacts,
- * capabilities, and desired placement consumed by Charlotte's signed deployment ingress and node
+ * capabilities, and desired placement consumed by Knytos' signed deployment ingress and node
  * reconcilers. Generated handlers remain fail-closed until developers implement the business
  * behavior; platform readiness and business-code readiness are reported separately.
  */
-final class CharlotteTargetGenerator {
+final class KnytosTargetGenerator {
 
-    private static final Logger LOG = LoggerFactory.getLogger(CharlotteTargetGenerator.class);
-    private static final String API_VERSION = "durga.gautelis.org/charlotte-v1alpha6";
+    private static final Logger LOG = LoggerFactory.getLogger(KnytosTargetGenerator.class);
+    private static final String API_VERSION = "durga.gautelis.org/knytos-v1alpha6";
     private static final int ARTIFACT_NAME_CAPACITY = 48;
     private static final int USER_STACK_PAGE_SIZE_BYTES = 4096;
     private static final int DEFAULT_STACK_PAGES_PER_THREAD = 4;
@@ -54,7 +54,7 @@ final class CharlotteTargetGenerator {
             "true", "type", "unsafe", "use", "where", "while", "async", "await", "dyn"
     );
 
-    private CharlotteTargetGenerator() {
+    private KnytosTargetGenerator() {
     }
 
     static void generate(
@@ -73,28 +73,28 @@ final class CharlotteTargetGenerator {
         Map<String, ExecutionResources> resources = executionResources(
                 parsed, outputRoot, processId, components);
 
-        writeYaml(parsed, outputRoot.resolve("charlotte/bundle.yaml"),
+        writeYaml(parsed, outputRoot.resolve("knytos/bundle.yaml"),
                 bundle(processId, modelDigest, components, nodes, flowsBySource,
                         dataObjects, dataStores, dataAssociations));
-        writeYaml(parsed, outputRoot.resolve("charlotte/deployment.yaml"),
+        writeYaml(parsed, outputRoot.resolve("knytos/deployment.yaml"),
                 deployment(processId, components, resources));
-        writeYaml(parsed, outputRoot.resolve("charlotte/capabilities.yaml"),
+        writeYaml(parsed, outputRoot.resolve("knytos/capabilities.yaml"),
                 capabilities(processId, components, dataStores));
         write(parsed, outputRoot.resolve("Cargo.toml"), cargoToml(processId));
         write(parsed, outputRoot.resolve("src/lib.rs"), libRs(components));
         for (Component component : components) {
             write(parsed, outputRoot.resolve("src/" + component.moduleName + ".rs"),
                     componentRs(component));
-            write(parsed, outputRoot.resolve("charlotte/runtime/src/bin/" + component.moduleName + ".rs"),
+            write(parsed, outputRoot.resolve("knytos/runtime/src/bin/" + component.moduleName + ".rs"),
                     runtimeAdapterRs(component));
         }
-        write(parsed, outputRoot.resolve("charlotte/runtime/Cargo.toml.in"),
+        write(parsed, outputRoot.resolve("knytos/runtime/Cargo.toml.in"),
                 runtimeCargoToml(processId, components));
-        write(parsed, outputRoot.resolve("charlotte/build-applications.sh"), runtimeBuildScript(components));
+        write(parsed, outputRoot.resolve("knytos/build-applications.sh"), runtimeBuildScript(components));
         write(parsed, outputRoot.resolve("README.md"), readme(processId, components));
         copyModel(parsed, outputRoot.resolve("model.bpmn"));
 
-        LOG.info("Charlotte target: generated {} activity contract(s) and cluster descriptors "
+        LOG.info("Knytos target: generated {} activity contract(s) and cluster descriptors "
                 + "for process '{}' in {}", components.size(), processId, outputRoot);
     }
 
@@ -146,7 +146,7 @@ final class CharlotteTargetGenerator {
             List<DataStoreSpec> dataStores,
             List<DataAssociationSpec> dataAssociations
     ) {
-        Map<String, Object> root = resource("CharlotteProcessBundle", processId);
+        Map<String, Object> root = resource("KnytosProcessBundle", processId);
         Map<String, Object> spec = map();
         spec.put("source", Map.of(
                 "model", "model.bpmn",
@@ -155,8 +155,8 @@ final class CharlotteTargetGenerator {
                 "semanticIrVersion", "durga-bpmn-v1"
         ));
         spec.put("target", Map.of(
-                "os", "CharlotteOS",
-                "triple", "aarch64-unknown-none-catten",
+                "os", "Knytos",
+                "triple", "aarch64-unknown-none-knytos",
                 "executionUnit", "one-procedure-artifact-per-activity",
                 "runtimeStatus", "contract-scaffold"
         ));
@@ -208,7 +208,7 @@ final class CharlotteTargetGenerator {
             List<Component> components,
             Map<String, ExecutionResources> resources
     ) {
-        Map<String, Object> root = resource("CharlotteProcessDeployment", processId);
+        Map<String, Object> root = resource("KnytosProcessDeployment", processId);
         Map<String, Object> spec = map();
         spec.put("bundle", Map.of(
                 "path", "bundle.yaml",
@@ -257,7 +257,7 @@ final class CharlotteTargetGenerator {
                     "maximumStackBytes",
                     execution.stackPagesPerThread * USER_STACK_PAGE_SIZE_BYTES
                             * execution.maxThreads,
-                    "source", "charlotte/resources.yaml",
+                    "source", "knytos/resources.yaml",
                     "reviewStatus", execution.reviewed
                             ? "developer-reviewed" : "required-before-descriptor-signing",
                     "admission", "exact-or-reject; never-clamp"
@@ -275,7 +275,7 @@ final class CharlotteTargetGenerator {
             ));
             entry.put("distribution", Map.of(
                     "objectKey", "releases/" + component.artifactName + ".elf",
-                    "descriptorPath", "charlotte/descriptors/" + component.artifactName + ".cdep",
+                    "descriptorPath", "knytos/descriptors/" + component.artifactName + ".cdep",
                     "descriptorSignCommand", execution.reviewed
                             ? descriptorSignCommand(component, execution)
                             : "REQUIRED_AFTER_EXECUTION_RESOURCE_REVIEW",
@@ -295,10 +295,10 @@ final class CharlotteTargetGenerator {
         spec.put("components", deployments);
         spec.put("management", Map.of(
                 "transport", "verified-mutual-tls",
-                "caFileEnvironment", "CATTEN_MANAGEMENT_CA_FILE",
-                "clientCertificateEnvironment", "CATTEN_MANAGEMENT_CERT_FILE",
-                "clientKeyEnvironment", "CATTEN_MANAGEMENT_KEY_FILE",
-                "serverNameEnvironment", "CATTEN_MANAGEMENT_SERVER_NAME",
+                "caFileEnvironment", "KNYTOS_MANAGEMENT_CA_FILE",
+                "clientCertificateEnvironment", "KNYTOS_MANAGEMENT_CERT_FILE",
+                "clientKeyEnvironment", "KNYTOS_MANAGEMENT_KEY_FILE",
+                "serverNameEnvironment", "KNYTOS_MANAGEMENT_SERVER_NAME",
                 "mutationRole", "enrolled-administrator"
         ));
         spec.put("rollout", Map.of(
@@ -333,7 +333,7 @@ final class CharlotteTargetGenerator {
             List<Component> components,
             List<DataStoreSpec> dataStores
     ) {
-        Map<String, Object> root = resource("CharlotteCapabilityPlan", processId);
+        Map<String, Object> root = resource("KnytosCapabilityPlan", processId);
         Map<String, Object> spec = map();
         spec.put("principle", "deny-by-default; grant named service connections at launch");
         List<Map<String, Object>> principals = new ArrayList<>();
@@ -415,7 +415,7 @@ final class CharlotteTargetGenerator {
             entry.put("uri", store.uri != null ? store.uri : "REQUIRED");
             entry.put("grantStatus", "requires-explicit-task-assignment");
             if ("s3".equalsIgnoreCase(store.kind)) {
-                entry.put("charlotteService", "s3");
+                entry.put("knytosService", "s3");
                 entry.put("credentials", "launch-profile-secret-reference");
                 entry.put("operations", List.of("get-object", "put-object"));
             }
@@ -423,7 +423,7 @@ final class CharlotteTargetGenerator {
         }
         spec.put("dataStoreProfiles", stores);
         spec.put("ownership", Map.of(
-                "runtime", "catten_rt::owned",
+                "runtime", "knytos_rt::owned",
                 "rule", "owning capabilities are never represented as bare integers",
                 "teardown", "RAII locally; explicit consuming close for fallible remote teardown"
         ));
@@ -463,7 +463,7 @@ final class CharlotteTargetGenerator {
 
     private static List<Map<String, Object>> produceRoutes(String processId, Component component) {
         if (component.outputTopics.size() + 2 > MAX_KAFKA_PRODUCE_ROUTES) {
-            throw new IllegalStateException("Charlotte Kafka profile for '" + component.node.name
+            throw new IllegalStateException("Knytos Kafka profile for '" + component.node.name
                     + "' exceeds " + MAX_KAFKA_PRODUCE_ROUTES
                     + " routes after lifecycle and dead-letter routes are included");
         }
@@ -541,26 +541,26 @@ final class CharlotteTargetGenerator {
         return List.of(
                 requirement(
                         "kafka-transactional-step-runner",
-                        "available-in-charlotte-os",
+                        "available-in-knytos",
                         "The bounded kafka_step service owns poll/transaction/offset resources, "
                                 + "calls the generated procedure, validates allow-listed outputs, "
                                 + "and applies timeout, retry, abort, and DLQ policy."
                 ),
                 requirement(
                         "capability-grant-controller",
-                        "available-in-charlotte-os",
+                        "available-in-knytos",
                         "Mint only descriptor-authorized service connections and publication rights; "
                                 + "applications receive no ambient name service."
                 ),
                 requirement(
                         "signed-deployment-reconciler",
-                        "available-in-charlotte-os",
+                        "available-in-knytos",
                         "Pull signed artifacts through a node-local S3 connector, reconcile multiple "
                                 + "48-byte artifact names, and generation-fence retirement."
                 ),
                 requirement(
                         "placement-controller",
-                        "available-in-charlotte-os",
+                        "available-in-knytos",
                         "Signed singleton, fixed-replica, every-eligible-node, affinity and strict "
                                 + "anti-affinity policy is resolved against admitted non-draining voters "
                                 + "and reconciled after membership changes. Capacity, named failure "
@@ -569,7 +569,7 @@ final class CharlotteTargetGenerator {
                 requirement(
                         "durable-process-state",
                         "design-needed",
-                        "Choose Kafka replay, Charlotte object storage, or a replicated state service "
+                        "Choose Kafka replay, Knytos object storage, or a replicated state service "
                                 + "for joins, timers, and stateful plugins."
                 )
         );
@@ -623,15 +623,15 @@ final class CharlotteTargetGenerator {
     private static String cargoToml(String processId) {
         String crateName = processId.toLowerCase(Locale.ROOT).replace('_', '-');
         return "[package]\n"
-                + "name = \"" + crateName + "-charlotte-contract\"\n"
+                + "name = \"" + crateName + "-knytos-contract\"\n"
                 + "version = \"0.1.0\"\n"
                 + "edition = \"2024\"\n"
                 + "publish = false\n\n"
                 + "[lib]\n"
                 + "path = \"src/lib.rs\"\n\n"
-                + "# This crate is the generated, portable activity contract. The Charlotte runtime\n"
+                + "# This crate is the generated, portable activity contract. The Knytos runtime\n"
                 + "# adapter and ELF bins are intentionally separate until the required platform\n"
-                + "# contracts in charlotte/bundle.yaml are implemented.\n";
+                + "# contracts in knytos/bundle.yaml are implemented.\n";
     }
 
     private static String libRs(List<Component> components) {
@@ -672,8 +672,8 @@ final class CharlotteTargetGenerator {
                 + "    input_topic: \"" + escapeRust(component.inputTopic) + "\",\n"
                 + "    output_topics: &[" + outputs + "],\n"
                 + "};\n\n"
-                + "/// Implement the activity without acquiring ambient authority. The Charlotte\n"
-                + "/// adapter supplies only capabilities declared in charlotte/capabilities.yaml.\n"
+                + "/// Implement the activity without acquiring ambient authority. The Knytos\n"
+                + "/// adapter supplies only capabilities declared in knytos/capabilities.yaml.\n"
                 + "pub fn handle(_payload: &[u8], _output: &mut [u8]) -> ActivityResult {\n"
                 + "    Err(ActivityError::NotImplemented)\n"
                 + "}\n";
@@ -681,7 +681,7 @@ final class CharlotteTargetGenerator {
 
     private static String runtimeCargoToml(String processId, List<Component> components) {
         String packageName = processId.toLowerCase(Locale.ROOT).replace('_', '-')
-                + "-charlotte-runtime";
+                + "-knytos-runtime";
         StringBuilder manifest = new StringBuilder("[package]\n")
                 .append("name = \"").append(packageName).append("\"\n")
                 .append("version = \"0.1.0\"\n")
@@ -690,11 +690,11 @@ final class CharlotteTargetGenerator {
                 .append("[dependencies]\n")
                 .append("contract = { package = \"")
                 .append(processId.toLowerCase(Locale.ROOT).replace('_', '-'))
-                .append("-charlotte-contract\", path = \"../..\" }\n")
-                .append("catten-rt = { git = \"https://github.com/FrodeRanders/charlotte-os\", rev = \"9f3d5203e4604c3113afb07e25b28ef6cd0db48c\" }\n")
-                .append("catten-services = { git = \"https://github.com/FrodeRanders/charlotte-os\", rev = \"9f3d5203e4604c3113afb07e25b28ef6cd0db48c\" }\n")
-                .append("charlotte-kafka-step = { git = \"https://github.com/FrodeRanders/charlotte-os\", rev = \"9f3d5203e4604c3113afb07e25b28ef6cd0db48c\" }\n")
-                .append("charlotte-protocol-kafka = { git = \"https://github.com/FrodeRanders/charlotte-os\", rev = \"9f3d5203e4604c3113afb07e25b28ef6cd0db48c\" }\n\n");
+                .append("-knytos-contract\", path = \"../..\" }\n")
+                .append("knytos-rt = { git = \"https://github.com/FrodeRanders/knytos\", rev = \"9f3d5203e4604c3113afb07e25b28ef6cd0db48c\" }\n")
+                .append("knytos-services = { git = \"https://github.com/FrodeRanders/knytos\", rev = \"9f3d5203e4604c3113afb07e25b28ef6cd0db48c\" }\n")
+                .append("knytos-kafka-step = { git = \"https://github.com/FrodeRanders/knytos\", rev = \"9f3d5203e4604c3113afb07e25b28ef6cd0db48c\" }\n")
+                .append("knytos-protocol-kafka = { git = \"https://github.com/FrodeRanders/knytos\", rev = \"9f3d5203e4604c3113afb07e25b28ef6cd0db48c\" }\n\n");
         for (Component component : components) {
             manifest.append("[[bin]]\n")
                     .append("name = \"").append(component.artifactName).append("\"\n")
@@ -717,24 +717,24 @@ final class CharlotteTargetGenerator {
         return """
                 #!/usr/bin/env sh
                 set -eu
-                : "${CHARLOTTE_ROOT:?set CHARLOTTE_ROOT to the pinned CharlotteOS checkout}"
+                : "${KNYTOS_ROOT:?set KNYTOS_ROOT to the pinned Knytos checkout}"
                 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
                 OUTPUT_ROOT=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
                 RUNTIME_DIR="$SCRIPT_DIR/runtime"
-                ARCH="${CHARLOTTE_ARCH:-aarch64}"
+                ARCH="${KNYTOS_ARCH:-aarch64}"
                 case "$ARCH" in
                     x86_64) RUSTFLAGS="${RUSTFLAGS:-} --cfg polyval_force_soft"; export RUSTFLAGS ;;
                     aarch64) ;;
-                    *) echo "error: CHARLOTTE_ARCH must be aarch64 or x86_64" >&2; exit 2 ;;
+                    *) echo "error: KNYTOS_ARCH must be aarch64 or x86_64" >&2; exit 2 ;;
                 esac
-                REVISION=$(git -C "$CHARLOTTE_ROOT" rev-parse HEAD)
+                REVISION=$(git -C "$KNYTOS_ROOT" rev-parse HEAD)
                 [ "$REVISION" = "9f3d5203e4604c3113afb07e25b28ef6cd0db48c" ] || {
-                    echo "error: CharlotteOS checkout differs from the generated runtime pin" >&2
+                    echo "error: Knytos checkout differs from the generated runtime pin" >&2
                     exit 1
                 }
                 cp "$RUNTIME_DIR/Cargo.toml.in" "$RUNTIME_DIR/Cargo.toml"
                 for binary in %s; do
-                    "$CHARLOTTE_ROOT/scripts/build-external-elf.sh" \\
+                    "$KNYTOS_ROOT/scripts/build-external-elf.sh" \\
                         --manifest "$RUNTIME_DIR/Cargo.toml" --bin "$binary" \\
                         --arch "$ARCH" --target-dir "$RUNTIME_DIR/target" \\
                         --output "$OUTPUT_ROOT/artifacts/$binary.elf"
@@ -750,13 +750,13 @@ final class CharlotteTargetGenerator {
                 extern crate alloc;
 
                 use alloc::vec;
-                use catten_rt::{Context, ShutdownRequest, owned::{Endpoint, OwnedMemory, ReplyToken}};
-                use catten_services::{grant_client, kafka_step as protocol, reactor};
-                use charlotte_kafka_step::{OutputBatch, OutputRecord};
-                use charlotte_protocol_kafka::DeliveredRecord;
+                use knytos_rt::{Context, ShutdownRequest, owned::{Endpoint, OwnedMemory, ReplyToken}};
+                use knytos_services::{grant_client, kafka_step as protocol, reactor};
+                use knytos_kafka_step::{OutputBatch, OutputRecord};
+                use knytos_protocol_kafka::DeliveredRecord;
                 use contract::{ActivityDecision, ActivityError};
 
-                catten_rt::entry!(main);
+                knytos_rt::entry!(main);
 
                 const ARTIFACT_NAME: &[u8] = b"%s";
 
@@ -784,23 +784,23 @@ final class CharlotteTargetGenerator {
                 }
 
                 fn serve(ctx: &Context) -> ShutdownRequest {
-                    let bootstrap = ctx.bootstrap_connection().unwrap_or_else(|| catten_rt::domain_abort());
-                    let descriptor = ctx.profile_memory().unwrap_or_else(|| catten_rt::domain_abort());
+                    let bootstrap = ctx.bootstrap_connection().unwrap_or_else(|| knytos_rt::domain_abort());
+                    let descriptor = ctx.profile_memory().unwrap_or_else(|| knytos_rt::domain_abort());
                     let endpoint = Endpoint::create(protocol::INTERFACE, protocol::VERSION, 8)
-                        .unwrap_or_else(|_| catten_rt::domain_abort());
+                        .unwrap_or_else(|_| knytos_rt::domain_abort());
                     if grant_client::publish(bootstrap, &descriptor, ARTIFACT_NAME, &endpoint)
                         .is_err()
                     {
-                        catten_rt::domain_abort();
+                        knytos_rt::domain_abort();
                     }
-                    endpoint.bind_completion_queue(0).unwrap_or_else(|_| catten_rt::domain_abort());
+                    endpoint.bind_completion_queue(0).unwrap_or_else(|_| knytos_rt::domain_abort());
                     loop {
                         if let Some(request) = ctx.lifecycle().shutdown_requested() {
                             drop(endpoint);
                             return request;
                         }
                         let Some(mut message) = endpoint.try_receive()
-                            .unwrap_or_else(|_| catten_rt::domain_abort())
+                            .unwrap_or_else(|_| knytos_rt::domain_abort())
                         else {
                             reactor::wait(None, 0);
                             continue;
@@ -834,7 +834,7 @@ final class CharlotteTargetGenerator {
                             Ok(ActivityDecision::Complete) => { let _ = reply.reply(0); }
                             Ok(ActivityDecision::Emit { route, len }) if len <= output.len() => {
                                 if !reply_output(reply, route, &output[..len]) {
-                                    catten_rt::domain_abort();
+                                    knytos_rt::domain_abort();
                                 }
                             }
                             Ok(ActivityDecision::Emit { .. }) | Err(ActivityError::InvalidPayload) => {
@@ -859,7 +859,7 @@ final class CharlotteTargetGenerator {
             String processId,
             List<Component> components
     ) {
-        Path path = outputRoot.resolve("charlotte/resources.yaml");
+        Path path = outputRoot.resolve("knytos/resources.yaml");
         if (!Files.exists(path)) {
             Map<String, ExecutionResources> defaults = new LinkedHashMap<>();
             for (Component component : components) {
@@ -876,8 +876,8 @@ final class CharlotteTargetGenerator {
             ObjectMapper mapper = new ObjectMapper(new YAMLFactory());
             Map<String, Object> root = mapper.readValue(path.toFile(), new TypeReference<>() {
             });
-            if (!"CharlotteExecutionResources".equals(root.get("kind"))) {
-                throw new IllegalStateException(path + " must have kind CharlotteExecutionResources");
+            if (!"KnytosExecutionResources".equals(root.get("kind"))) {
+                throw new IllegalStateException(path + " must have kind KnytosExecutionResources");
             }
             Map<String, Object> spec = requireMap(root.get("spec"), "spec", path);
             Object values = spec.get("components");
@@ -972,7 +972,7 @@ final class CharlotteTargetGenerator {
             }
             return result;
         } catch (IOException e) {
-            throw new IllegalStateException("Failed to read Charlotte execution resources " + path, e);
+            throw new IllegalStateException("Failed to read Knytos execution resources " + path, e);
         }
     }
 
@@ -981,7 +981,7 @@ final class CharlotteTargetGenerator {
             List<Component> components,
             Map<String, ExecutionResources> resources
     ) {
-        Map<String, Object> root = resource("CharlotteExecutionResources", processId);
+        Map<String, Object> root = resource("KnytosExecutionResources", processId);
         List<Map<String, Object>> entries = new ArrayList<>();
         for (Component component : components) {
             ExecutionResources execution = resources.get(component.artifactName);
@@ -1054,14 +1054,14 @@ final class CharlotteTargetGenerator {
     }
 
     private static String releasePath(String processId) {
-        return "charlotte/releases/" + artifactName(processId + "-release") + ".crelease";
+        return "knytos/releases/" + artifactName(processId + "-release") + ".crelease";
     }
 
     private static String descriptorSignCommand(
             Component component,
             ExecutionResources execution
     ) {
-        StringBuilder command = new StringBuilder("cluster-sign deployment-sign charlotte/descriptors/")
+        StringBuilder command = new StringBuilder("cluster-sign deployment-sign knytos/descriptors/")
                 .append(component.artifactName).append(".cdep ").append(component.artifactName)
                 .append(" releases/").append(component.artifactName)
                 .append(".elf artifacts/").append(component.artifactName)
@@ -1104,7 +1104,7 @@ final class CharlotteTargetGenerator {
 
     private static String descriptorPaths(List<Component> components) {
         return components.stream()
-                .map(component -> "charlotte/descriptors/" + component.artifactName + ".cdep")
+                .map(component -> "knytos/descriptors/" + component.artifactName + ".cdep")
                 .collect(java.util.stream.Collectors.joining(" "));
     }
 
@@ -1120,68 +1120,68 @@ final class CharlotteTargetGenerator {
     }
 
     private static String readme(String processId, List<Component> components) {
-        return "# " + processId + " — CharlotteOS target\n\n"
-                + "This directory is an initial CharlotteOS process bundle generated from `model.bpmn`. "
-                + "It contains Charlotte application source contracts plus an actionable platform "
+        return "# " + processId + " — Knytos target\n\n"
+                + "This directory is an initial Knytos process bundle generated from `model.bpmn`. "
+                + "It contains Knytos application source contracts plus an actionable platform "
                 + "deployment plan. The generated handlers deliberately fail closed until their business "
                 + "logic is implemented.\n\n"
                 + "The generated Rust crate contains `no_std` activity contracts and fail-closed "
                 + "handler stubs. Implement each `handle` function as a procedure endpoint. The "
                 + "generic transactional-step service owns Kafka delivery and transaction resources "
                 + "and calls that procedure; generated business code does not receive Kafka authority. "
-                + "Any other reviewed launch capabilities must be owned through `catten_rt::owned`. "
+                + "Any other reviewed launch capabilities must be owned through `knytos_rt::owned`. "
                 + "Do not store owning capabilities as integers.\n\n"
                 + "## Descriptors\n\n"
-                + "- `charlotte/bundle.yaml` preserves the BPMN digest, component graph, topics, data "
+                + "- `knytos/bundle.yaml` preserves the BPMN digest, component graph, topics, data "
                 + "assets, and platform requirements.\n"
-                + "- `charlotte/deployment.yaml` records CLS2 admission metadata and the exact "
+                + "- `knytos/deployment.yaml` records CLS2 admission metadata and the exact "
                 + "`PlacementPolicy` fields plus signed execution-resource requirements. A zero node key "
-                + "asks Charlotte to resolve singleton, fixed-replica, or every-eligible-node policy "
+                + "asks Knytos to resolve singleton, fixed-replica, or every-eligible-node policy "
                 + "against admitted non-draining voters.\n"
-                + "- `charlotte/resources.yaml` is developer-owned policy input. The generator creates it "
+                + "- `knytos/resources.yaml` is developer-owned policy input. The generator creates it "
                 + "once, then validates and preserves it on regeneration. It is the single source "
                 + "for stack pages, maximum threads, shutdown grace, replica count, affinity, "
                 + "anti-affinity, and their review state. Concurrent placement causes the release "
                 + "pipeline to bless the CLS2 `parallel-instances` flag.\n"
-                + "- `charlotte/capabilities.yaml` is a least-authority review plan consumed by the "
+                + "- `knytos/capabilities.yaml` is a least-authority review plan consumed by the "
                 + "capability-grant controller. Application bootstrap contains that controller and a "
                 + "read-only signed descriptor, never the ambient name service.\n\n"
                 + "## Platform integration status\n\n"
-                + "Charlotte's low-level Kafka profile supports one consume route and allow-listed "
+                + "Knytos' low-level Kafka profile supports one consume route and allow-listed "
                 + "multi-topic produce routes in one transaction. Its version-7 profile carries "
                 + "separately named authority endpoints with enforced Kafka-rights ceilings, at most "
                 + "32 reviewed broker destinations and 64 routes, is protected by a SHA-256 integrity "
                 + "digest, uses one closed, bounded authentication choice (none, SCRAM-SHA-256, mTLS-P256, or both), and is delivered as a "
                 + "read-only launch capability. "
-                + "CharlotteOS now provides the higher-level `kafka_step` runner and its bounded "
+                + "Knytos now provides the higher-level `kafka_step` runner and its bounded "
                 + "procedure ABI, output validation, timeout/retry policy, and transactional DLQ path. "
-                + "Charlotte's signed deployment ingress, multi-application node reconciler, and grant "
+                + "Knytos' signed deployment ingress, multi-application node reconciler, and grant "
                 + "controller now satisfy the platform side of the generated plan. Deployment remains "
                 + "blocked while activity handlers are unfinished or execution resources are unreviewed.\n\n"
                 + "Review execution resources and placement (`replicas`, `everyEligibleNode`, "
                 + "affinity, and anti-affinity) in "
-                + "`charlotte/resources.yaml` for "
+                + "`knytos/resources.yaml` for "
                 + "every component after implementing its handler, then set `reviewed: true`. The "
                 + "generated four-page, one-thread values are starting points, not measured claims. "
-                + "Charlotte signs these values and placement into CDEPLOY6, gives every thread the exact 4 KiB-page "
+                + "Knytos signs these values and placement into CDEPLOY6, gives every thread the exact 4 KiB-page "
                 + "stack limit, requests cooperative draining, and forcibly retires a domain after its "
                 + "deadline. Invalid "
                 + "or excessive values are rejected rather than clamped. A `descriptorSignCommand` is "
                 + "emitted only after review and is always derived from the same retained values.\n\n"
-                + "Build the portable contract with `cargo test`. Build ELFs with `sh charlotte/build-applications.sh`; `CHARLOTTE_ARCH` selects `aarch64` or `x86_64` (default `aarch64`). Runtime ABI 3 and CPU feature mask 0 are required. "
+                + "Build the portable contract with `cargo test`. Build ELFs with `sh knytos/build-applications.sh`; `KNYTOS_ARCH` selects `aarch64` or `x86_64` (default `aarch64`). Runtime ABI 3 and CPU feature mask 0 are required. "
                 + "signing CLS2 notes, computing provenance/digests, granting capabilities, and "
                 + "uploading signed ELFs to the central S3-compatible store remain release-pipeline "
                 + "stages because they require cluster-owned keys and endpoints. Write each signed "
-                + "descriptor to the `descriptorPath` in `charlotte/deployment.yaml`, then sign and "
+                + "descriptor to the `descriptorPath` in `knytos/deployment.yaml`, then sign and "
                 + "apply the exact component set with:\n\n```text\n"
                 + releaseSignCommand(processId, components) + "\n"
                 + releaseApplyCommand(processId) + "\n```\n\n"
-                + "Management commands require verified mTLS: set `CATTEN_MANAGEMENT_CA_FILE`, "
-                + "`CATTEN_MANAGEMENT_CERT_FILE`, and `CATTEN_MANAGEMENT_KEY_FILE` to PEM files. "
+                + "Management commands require verified mTLS: set `KNYTOS_MANAGEMENT_CA_FILE`, "
+                + "`KNYTOS_MANAGEMENT_CERT_FILE`, and `KNYTOS_MANAGEMENT_KEY_FILE` to PEM files. "
                 + "The client certificate must be enrolled as an administrator for mutations. "
-                + "Set `CATTEN_MANAGEMENT_SERVER_NAME` when the certificate uses a DNS identity. "
+                + "Set `KNYTOS_MANAGEMENT_SERVER_NAME` when the certificate uses a DNS identity. "
                 + "Signing commands take restricted private-key file paths, never key bytes.\n\n"
-                + "The outer release signature binds the exact descriptor set. Charlotte admits all "
+                + "The outer release signature binds the exact descriptor set. Knytos admits all "
                 + "desired component records in one Raft command and then waits for generation-fenced "
                 + "readiness. Fetch and launch happen after admission, so coordinated rollback after a "
                 + "runtime failure and a richer semantic bundle binding BPMN and schemas remain "

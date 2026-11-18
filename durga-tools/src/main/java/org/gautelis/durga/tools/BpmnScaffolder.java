@@ -245,11 +245,11 @@ public class BpmnScaffolder {
                     .add(flowInfo(flow));
         }
 
-        // CharlotteOS target: preserve the semantic graph and generate a no_std activity
+        // Knytos target: preserve the semantic graph and generate a no_std activity
         // contract plus explicit artifact, placement, and capability descriptors. The target
         // reports platform gaps rather than silently weakening Durga's delivery semantics.
-        if ("charlotte".equals(parsed.target)) {
-            CharlotteTargetGenerator.generate(
+        if ("knytos".equals(parsed.target)) {
+            KnytosTargetGenerator.generate(
                     parsed,
                     processId,
                     outputRoot,
